@@ -38,7 +38,7 @@ class TestDatasourceIsolationTest {
         assertSame(dataSource,flyway.getConfiguration().getDataSource());
         try (var connection = dataSource.getConnection()) {
             assertEquals(LocalTestDatabaseConfiguration.URL, connection.getMetaData().getURL());
-            assertEquals("leetcode_review_test", connection.getCatalog());
+            assertEquals("leetcode_cost_test", connection.getCatalog());
         }
     }
 }

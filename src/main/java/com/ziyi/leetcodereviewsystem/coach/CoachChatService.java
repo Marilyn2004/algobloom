@@ -11,7 +11,7 @@ import java.time.*;
 @Service
 public class CoachChatService {
     final CoachStore db; final CoachLearningService learning; final CoachProvider provider; final TransactionTemplate tx; final CoachTutorReview tutorReview;
-    @org.springframework.beans.factory.annotation.Value("${coach.daily-message-limit:50}") private int dailyLimit;
+    @org.springframework.beans.factory.annotation.Value("${coach.daily-message-limit:200}") private int dailyLimit;
     public CoachChatService(CoachStore db,CoachLearningService learning,CoachProvider provider,PlatformTransactionManager manager){this(db,learning,provider,manager,new CoachTutorReview(provider,false));}
     @org.springframework.beans.factory.annotation.Autowired
     public CoachChatService(CoachStore db,CoachLearningService learning,CoachProvider provider,PlatformTransactionManager manager,CoachTutorReview tutorReview){this.db=db;this.learning=learning;this.provider=provider;this.tx=new TransactionTemplate(manager);this.tutorReview=tutorReview;}
@@ -24,7 +24,8 @@ public class CoachChatService {
             if(m.get("reply") instanceof Map reply&&reply.get("message") instanceof Map assistant)result.add((Map<String,Object>)assistant);}
         return result;
     }
-    public Map<String,Object> send(String user,String conversation,Map<String,Object> input){
+    public Map<String,Object> send(String user,String conversation,Map<String,Object> input){return send(user,conversation,input,null);}
+    public Map<String,Object> send(String user,String conversation,Map<String,Object> input,String visitor){
         String request=CoachLearningService.text(input,"requestId",100),content=CoachLearningService.text(input,"content",12000);
         String intent=CoachLearningService.text(input,"intent",20);if(intent.isBlank())intent="chat";
         if(intent.equals("chat")&&content.matches("(?is).*(回顾|复盘|recap|review my week).*"))intent="recap";
@@ -61,6 +62,7 @@ public class CoachChatService {
             return db.owned("messages",id,user,false);
         });
         if(reservation.get("reply") instanceof Map reply)return (Map<String,Object>)reply;
+        var aiBudget=visitor==null?null:new CoachProvider.Budget(visitor,reservation.get("id").toString());
         try {
             var context=(Map<String,Object>)reservation.get("context");
             if(context.get("sessionId")!=null&&Set.of("先到这里","稍后继续","继续这场学习").contains(content.strip()))return tx.execute(status->{
@@ -134,7 +136,7 @@ public class CoachChatService {
             boolean ruleFallback=false;
             while(db.json(facts).length()+instructions.length()>20000&&!history.isEmpty())history.removeFirst();
             Instant deadline=Instant.now().plusSeconds(45);
-            try {reply=provider.respond(new CoachProvider.Context(instructions,db.json(facts),tools(selectedIntent.equals("plan")),List.of(),deadline));}
+            try {reply=provider.respond(new CoachProvider.Context(instructions,db.json(facts),tools(selectedIntent.equals("plan")),List.of(),deadline,aiBudget));}
             catch(ResponseStatusException e){if(draft==null)throw e;ruleFallback=true;reply=new CoachProvider.Reply("AI is unavailable. This is an explainable rule-based draft; review it and explicitly confirm to begin.",List.of(),false);}
             if(reply.calls().size()>(!reviewed.isBlank()&&!reveal?3:5))throw new ResponseStatusException(HttpStatus.BAD_GATEWAY,"TOOL_LIMIT");
             if(!reply.calls().isEmpty()){
@@ -161,11 +163,11 @@ public class CoachChatService {
                 for(int i=0;i<reply.calls().size();i++){var call=reply.calls().get(i);
                     continuation.add(Map.of("type","function_call","call_id",call.id(),"name",call.name(),"arguments",call.arguments()));
                     continuation.add(Map.of("type","function_call_output","call_id",call.id(),"output",db.json(outputs.get(i).get("output"))));}
-                reply=provider.respond(new CoachProvider.Context(instructions,"",List.of(),continuation,deadline));
+                reply=provider.respond(new CoachProvider.Context(instructions,"",List.of(),continuation,deadline,aiBudget));
                 if(!reply.calls().isEmpty())throw new ResponseStatusException(HttpStatus.BAD_GATEWAY,"TOOL_LIMIT");
             }
             if(reply.text()==null||reply.text().isBlank())throw new ResponseStatusException(HttpStatus.BAD_GATEWAY,"EMPTY_PROVIDER_REPLY");
-            var checked=tutorReview.check(reply,new CoachProvider.Context(instructions,db.json(facts),List.of(),List.of(),deadline),selectedIntent,level,reveal,reviewed);
+            var checked=tutorReview.check(reply,new CoachProvider.Context(instructions,db.json(facts),List.of(),List.of(),deadline,aiBudget),selectedIntent,level,reveal,reviewed);
             reply=checked.reply();final boolean assistanceAccepted=checked.accepted();
             final boolean usedRules=ruleFallback;final var completedReply=reply;final var proposedDraft=draft;final int hintLevel=level;final String reviewedContext=reviewed;
             return tx.execute(status->{
@@ -173,7 +175,7 @@ public class CoachChatService {
                 var current=db.owned("messages",reservation.get("id").toString(),user,true);
                 CoachLearningService.check(processingToken.equals(current.get("processingToken")),"REQUEST_SUPERSEDED");
                 if(current.get("reply") instanceof Map saved)return (Map<String,Object>)saved;
-                Map<String,Object> assistant=new LinkedHashMap<>();assistant.put("id",reservation.get("id"));assistant.put("role","assistant");assistant.put("content",completedReply.text());assistant.put("context",context);assistant.put("demo",completedReply.demo());if(usedRules)assistant.put("source","rules");if(!assistanceAccepted)assistant.put("source","application");
+                Map<String,Object> assistant=new LinkedHashMap<>();assistant.put("id",reservation.get("id"));assistant.put("role","assistant");assistant.put("content",completedReply.text());assistant.put("context",context);assistant.put("demo",completedReply.demo());if(completedReply.fallbackReason()!=null){assistant.put("fallbackReason",completedReply.fallbackReason());assistant.put("fallbackDay",LocalDate.now(ZoneOffset.UTC).toString());}if(usedRules)assistant.put("source","rules");if(!assistanceAccepted)assistant.put("source","application");
                 Map<String,Object> result=new LinkedHashMap<>();result.put("message",assistant);result.put("demo",completedReply.demo());if(proposedDraft!=null)result.put("draft",proposedDraft);
                 if(assistanceAccepted&&!completedReply.demo()&&context.get("attemptId")!=null&&!reviewedContext.isBlank()&&(hintLevel>0||Set.of("concept","debug").contains(selectedIntent))){
                     db.owned("attempts",context.get("attemptId").toString(),user,true);

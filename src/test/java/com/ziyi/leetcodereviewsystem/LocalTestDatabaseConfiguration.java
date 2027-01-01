@@ -7,7 +7,7 @@ import org.springframework.context.annotation.Bean;
 
 @TestConfiguration(proxyBeanMethods = false)
 public class LocalTestDatabaseConfiguration {
-    static final String URL = "jdbc:postgresql://127.0.0.1:5432/leetcode_review_test";
+    static final String URL = "jdbc:postgresql://127.0.0.1:5432/leetcode_cost_test";
 
     @org.springframework.boot.flyway.autoconfigure.FlywayDataSource
     @Bean(destroyMethod = "close")

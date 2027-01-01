@@ -10,3 +10,5 @@ footer{color:#5d6b55}.context button{min-height:44px;padding:8px}.check{min-heig
 
 /* Keep the full product tagline legible within the existing header. */
 .brand small{letter-spacing:.02em;margin-top:0;max-width:235px;white-space:normal;line-height:1.4}@media(max-width:760px){.brand small{max-width:150px;font-size:8px;letter-spacing:0}.auth h1{font-size:28px}}
+
+.quota-banner{margin:1rem;padding:1rem;border:1px solid #8c773b;background:#fff4cc;color:#493b14;border-radius:.75rem;overflow-wrap:anywhere}

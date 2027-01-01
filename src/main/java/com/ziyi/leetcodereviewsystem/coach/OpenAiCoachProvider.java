@@ -24,8 +24,6 @@ import java.util.Objects;
 @Component
 public final class OpenAiCoachProvider implements CoachProvider {
     private static final org.slf4j.Logger LOG=org.slf4j.LoggerFactory.getLogger(OpenAiCoachProvider.class);
-    @Value("${coach.openai.input-usd-per-million:0.40}") private double inputUsdPerMillion=0.40;
-    @Value("${coach.openai.output-usd-per-million:1.60}") private double outputUsdPerMillion=1.60;
 
     private static final URI ENDPOINT = URI.create("https://api.openai.com/v1/responses");
     private static final Duration TIMEOUT = Duration.ofSeconds(45);
@@ -37,17 +35,23 @@ public final class OpenAiCoachProvider implements CoachProvider {
     private final boolean demo;
     private final int maxOutputTokens;
     private final int maxInputChars;
+    private CoachAiQuota quota;
+    private int maxRequestBytes=32000;
 
     @Autowired
     public OpenAiCoachProvider(JsonMapper mapper,
             @Value("${coach.openai.api-key:}") String key,
-            @Value("${coach.openai.model:gpt-4.1-mini}") String model,
+            @Value("${coach.openai.model:gpt-6-luna}") String model,
             @Value("${coach.demo:false}") boolean demo,
-            @Value("${coach.openai.max-output-tokens:1200}") int maxOutputTokens,
-            @Value("${coach.openai.max-input-chars:24000}") int maxInputChars) {
+            @Value("${coach.openai.max-output-tokens:600}") int maxOutputTokens,
+            @Value("${coach.openai.max-input-chars:24000}") int maxInputChars,
+            @Value("${coach.openai.max-request-bytes:32000}") int maxRequestBytes, CoachAiQuota quota) {
         this(mapper, HttpClient.newBuilder().connectTimeout(TIMEOUT)
                         .followRedirects(HttpClient.Redirect.NEVER).build(),
                 ENDPOINT, key, model, demo, maxOutputTokens, maxInputChars);
+        if(!"gpt-6-luna".equals(model)||maxOutputTokens>2048||maxRequestBytes<1024||maxRequestBytes>64000)
+            throw new IllegalArgumentException("Unsupported cost-protected model or request limits");
+        this.quota=Objects.requireNonNull(quota);this.maxRequestBytes=maxRequestBytes;
     }
 
     // Test seam only: there is deliberately no configurable destination URL.
@@ -80,6 +84,7 @@ public final class OpenAiCoachProvider implements CoachProvider {
     @Override
     public Reply respond(Context context) {
         Objects.requireNonNull(context);
+        if(demo)return CoachProvider.sample("demo_mode");
         if (key.isBlank()) {
             if (demo) {
                 return new Reply("[DEMO / 演示模式 — no AI request] "
@@ -107,6 +112,7 @@ public final class OpenAiCoachProvider implements CoachProvider {
         }
         var body = new LinkedHashMap<String, Object>();
         body.put("model", model);
+        if("gpt-6-luna".equals(model)){body.put("reasoning",Map.of("effort","none"));body.put("service_tier","default");}
         body.put("instructions", context.instructions());
         body.put("input", context.continuation().isEmpty()?context.input():context.continuation());
         body.put("store", false);
@@ -124,6 +130,18 @@ public final class OpenAiCoachProvider implements CoachProvider {
                     .header("Authorization", "Bearer " + key)
                     .header("Content-Type", "application/json")
                     .POST(HttpRequest.BodyPublishers.ofString(json)).build();
+            // Count and reserve every HTTP attempt, including tools/reviews, before sending.
+            if(quota!=null){
+                int bytes=json.getBytes(java.nio.charset.StandardCharsets.UTF_8).length;
+                if(bytes>maxRequestBytes)return CoachProvider.sample("input_limit");
+                // Upper bound: UTF-8 bytes plus token-framing allowance. Rates include a margin
+                // above the allowlisted model's published Standard/cache-write prices.
+                long worstCase=(long)Math.ceil((bytes+4096L)*0.50+maxOutputTokens*1.00);
+                String denied;
+                try{denied=quota.reserve(context.budget(),worstCase);}
+                catch(RuntimeException unavailable){denied="quota_unavailable";}
+                if(denied!=null)return CoachProvider.sample(denied);
+            }else if(ENDPOINT.equals(endpoint))return CoachProvider.sample("missing_budget_guard");
             long started=System.nanoTime();
             var response = client.send(request, HttpResponse.BodyHandlers.ofString());
             LOG.info("Coach provider status={} elapsedMs={}",response.statusCode(),(System.nanoTime()-started)/1_000_000);
@@ -137,7 +155,7 @@ public final class OpenAiCoachProvider implements CoachProvider {
             var parsed=parse(response.body(),tools);
             var usage=mapper.readTree(response.body()).path("usage");
             long inputTokens=Math.max(0,usage.path("input_tokens").asLong(0)),outputTokens=Math.max(0,usage.path("output_tokens").asLong(0));
-            double estimate=(inputTokens*Math.max(0,inputUsdPerMillion)+outputTokens*Math.max(0,outputUsdPerMillion))/1_000_000.0;
+            double estimate=(inputTokens*0.50+outputTokens*1.00)/1_000_000.0;
             LOG.info("Coach provider usage inputTokens={} outputTokens={} estimatedUsd={}",inputTokens,outputTokens,estimate);
             return parsed;
         } catch (InterruptedException e) {

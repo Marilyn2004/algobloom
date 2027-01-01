@@ -15,7 +15,7 @@ class CoachConcurrencyTest {
     @Test void concurrentConfirmationsCommitOneSessionAndOneJournal() throws Exception {
         String schema="confirm_fixture_"+UUID.randomUUID().toString().replace("-","");
         // Explicit literal loopback target; no Spring/environment binding. Keep fixture, never clean.
-        var source=new DriverManagerDataSource("jdbc:postgresql://127.0.0.1:5432/leetcode_review_test?currentSchema="+schema,"marilyn","");
+        var source=new DriverManagerDataSource("jdbc:postgresql://127.0.0.1:5432/leetcode_cost_test?currentSchema="+schema,"marilyn","");
         Flyway.configure().dataSource(source).schemas(schema).defaultSchema(schema).cleanDisabled(true).load().migrate();
         var db=new CoachStore(new JdbcTemplate(source));var learning=new CoachLearningService(db,Clock.systemUTC());
         var seed=new CoachCatalogInitializer(db);var tx=new TransactionTemplate(new DataSourceTransactionManager(source));
@@ -35,7 +35,7 @@ class CoachConcurrencyTest {
 
     @Test void journalWriteFailureRollsBackWholeConfirmationAndRetryWorks(){
         String schema="atomic_fixture_"+UUID.randomUUID().toString().replace("-","");
-        var source=new DriverManagerDataSource("jdbc:postgresql://127.0.0.1:5432/leetcode_review_test?currentSchema="+schema,"marilyn","");
+        var source=new DriverManagerDataSource("jdbc:postgresql://127.0.0.1:5432/leetcode_cost_test?currentSchema="+schema,"marilyn","");
         Flyway.configure().dataSource(source).schemas(schema).defaultSchema(schema).cleanDisabled(true).load().migrate();
         var jdbc=new JdbcTemplate(source);var db=new CoachStore(jdbc);var tx=new TransactionTemplate(new DataSourceTransactionManager(source));
         var learning=new CoachLearningService(db,Clock.systemUTC());String user="atomic_"+UUID.randomUUID();
@@ -54,7 +54,7 @@ class CoachConcurrencyTest {
 
     @Test void delayedProviderReplyKeepsOriginalAttemptWhileAnotherItemChanges() throws Exception {
         String schema="late_fixture_"+UUID.randomUUID().toString().replace("-","");
-        var source=new DriverManagerDataSource("jdbc:postgresql://127.0.0.1:5432/leetcode_review_test?currentSchema="+schema,"marilyn","");
+        var source=new DriverManagerDataSource("jdbc:postgresql://127.0.0.1:5432/leetcode_cost_test?currentSchema="+schema,"marilyn","");
         Flyway.configure().dataSource(source).schemas(schema).defaultSchema(schema).cleanDisabled(true).load().migrate();
         var db=new CoachStore(new JdbcTemplate(source));var manager=new DataSourceTransactionManager(source);var tx=new TransactionTemplate(manager);
         var learning=new CoachLearningService(db,Clock.systemUTC());String user="late_"+UUID.randomUUID();

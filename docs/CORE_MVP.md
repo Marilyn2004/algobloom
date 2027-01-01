@@ -30,7 +30,7 @@ Create dedicated databases once (do not point either name at valuable data):
 
 ```bash
 createdb -h 127.0.0.1 -p 5432 leetcode_coach_dev
-createdb -h 127.0.0.1 -p 5432 leetcode_review_test
+createdb -h 127.0.0.1 -p 5432 leetcode_cost_test
 ```
 
 Start the backend in the local-only profile:
@@ -83,7 +83,7 @@ printf '\n'
 ```
 
 `COACH_OPENAI_MODEL` selects a model available to your API project; the configurable default is
-`gpt-4.1-mini`. Never put a key in Git, a frontend environment variable, a URL, or this chat.
+`gpt-6-luna`. Never put a key in Git, a frontend environment variable, a URL, or this chat.
 `.env.example` documents variable names; `.env` is ignored and is not automatically loaded by Spring.
 Stop the backend and `unset COACH_OPENAI_API_KEY` when finished.
 
@@ -130,7 +130,7 @@ leakage**: real three-problem and adversarial samples have been inspected; indep
 
 Limits: 64 KiB request bodies (including chunked input), 12,000-character user messages, configurable
 provider context/output limits, at most five tool calls (including bounded semantic review) and one ordinary tool-result round within a shared
-45-second deadline, default 50 messages/user/UTC-day, and a local auth rate limit. These are bounded
+45-second deadline, default 200 total messages/user/UTC-day, and a local auth rate limit. These are bounded
 usage controls, not a measured monetary budget or production SLA. Only status, elapsed time, token counts and configurable cost estimates are logged; raw notes/code/keys are not logged. Input/output estimate rates default to 0.40/1.60 USD per million tokens for the default model and must be adjusted when changing model. Actual billing comes from the provider.
 React renders text rather than trusting HTML/Markdown; official links are allowlisted and use
 `noopener noreferrer`. The app never runs pasted code or reads the LeetCode editor.
@@ -211,3 +211,8 @@ All script API/database targets are literal loopback development targets. The ca
 briefly changes one local reference context and restores it with compare-and-restore protection;
 run it only in this isolated development environment. Synthetic source records are retained except
 for the disposable account explicitly deleted by the data-rights check. No test writes to Railway.
+
+## Public demo cost guard
+
+See [AI_COST_PROTECTION.md](AI_COST_PROTECTION.md) for visitor and shared UTC limits, persistent
+reservations, the non-resetting budget, reviewed model rates, fallback UI and synthetic deployment checks.

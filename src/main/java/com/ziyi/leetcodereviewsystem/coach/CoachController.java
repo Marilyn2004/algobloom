@@ -10,6 +10,8 @@ import java.util.*;
 public class CoachController {
     private final CoachLearningService service; private final CoachChatService chat;
     public CoachController(CoachLearningService service,CoachChatService chat){this.service=service;this.chat=chat;}
+    @org.springframework.beans.factory.annotation.Autowired private CoachAiQuota quota;
+    @GetMapping("/ai/quota") public Object quota(HttpServletRequest request){return quota.status(CoachVisitorSession.key(request));}
     @GetMapping("/me") public Object me(Principal p){return service.profile(p.getName());}
     @GetMapping("/bootstrap") public Object bootstrap(Principal p){return service.bootstrap(p.getName());}
     @GetMapping("/catalog") public Object catalog(){return service.catalog();}
@@ -17,7 +19,7 @@ public class CoachController {
     @PostMapping("/conversations") public Object conversation(Principal p){return service.conversation(p.getName());}
     @GetMapping("/conversations/{id}/messages") public Object messages(Principal p,@PathVariable String id,@RequestParam(defaultValue="0") int page){return chat.messages(p.getName(),id,page);}
     @GetMapping("/conversations/{id}/requests/{requestId}") public Object requestStatus(Principal p,@PathVariable String id,@PathVariable String requestId){return chat.requestStatus(p.getName(),id,requestId);}
-    @PostMapping("/conversations/{id}/messages") public Object send(Principal p,@PathVariable String id,@RequestBody Map<String,Object> input){return chat.send(p.getName(),id,input);}
+    @PostMapping("/conversations/{id}/messages") public Object send(Principal p,@PathVariable String id,@RequestBody Map<String,Object> input,HttpServletRequest request){return chat.send(p.getName(),id,input,CoachVisitorSession.key(request));}
     @PostMapping("/drafts") public Object draft(Principal p,@RequestBody Map<String,Object> input){return service.propose(p.getName(),CoachLearningService.text(input,"conversationId",40),CoachLearningService.budget(input,((Number)service.profile(p.getName()).get("budgetMinutes")).longValue()),CoachLearningService.text(input,"focus",1000),CoachLearningService.text(input,"difficulty",20));}
     @GetMapping("/drafts/{id}") public Object draftDetail(Principal p,@PathVariable String id){return service.draftDetail(p.getName(),id);}
     @PutMapping("/drafts/{id}") public Object revise(Principal p,@PathVariable String id,@RequestBody Map<String,Object> input){return service.revise(p.getName(),id,input);}

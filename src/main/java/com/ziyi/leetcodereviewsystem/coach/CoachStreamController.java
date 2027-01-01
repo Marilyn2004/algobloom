@@ -15,13 +15,13 @@ public class CoachStreamController {
     private final Semaphore capacity=new Semaphore(16);
     public CoachStreamController(CoachChatService chat){this.chat=chat;}
     @PostMapping(value="/{id}/messages/stream",produces="text/event-stream")
-    public SseEmitter send(Principal principal,@PathVariable String id,@RequestBody Map<String,Object> input){
+    public SseEmitter send(Principal principal,@PathVariable String id,@RequestBody Map<String,Object> input,jakarta.servlet.http.HttpServletRequest request){
         if(!capacity.tryAcquire())throw new ResponseStatusException(org.springframework.http.HttpStatus.TOO_MANY_REQUESTS,"COACH_BUSY");
-        String user=principal.getName();var emitter=new SseEmitter(55000L);
+        String visitor=CoachVisitorSession.key(request);String user=principal.getName();var emitter=new SseEmitter(55000L);
         Thread.startVirtualThread(()->{
             try{
                 emit(emitter,"status",Map.of("state","pending"));
-                var reply=chat.send(user,id,input);
+                var reply=chat.send(user,id,input,visitor);
                 emit(emitter,"result",reply);
             }catch(ResponseStatusException e){emit(emitter,"error",Map.of("code",e.getReason()==null?"COACH_FAILED":e.getReason(),"status",e.getStatusCode().value()));}
             catch(IllegalArgumentException|ArithmeticException e){emit(emitter,"error",Map.of("code","INVALID_REQUEST","status",400));}

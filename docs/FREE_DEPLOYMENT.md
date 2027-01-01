@@ -16,7 +16,7 @@ The multi-stage Dockerfile builds React using the committed lockfile, copies its
 Spring Boot jar, and runs Java 21 as a non-root user with a bounded JVM heap. Render needs Docker
 for Java; no separate frontend server or cross-origin cookie configuration is needed.
 
-Use branch `codex/v2-core-mvp`, the root Dockerfile and the Free service plan. Keep automatic deploys
+Use branch `codex/demo-cost-protection`, the root Dockerfile and the Free service plan. Keep automatic deploys
 off while configuring and validating the demo. `/health` checks the database; known client routes
 forward to `index.html`. Unknown API routes never return the SPA. Default/local profiles are unchanged.
 
@@ -28,7 +28,7 @@ forward to `index.html`. Unknown API routes never return the SPA. Default/local 
 - `ALGOBLOOM_STAGING_JDBC_URL`: `jdbc:postgresql://<new-neon-host>:5432/neondb?sslmode=verify-full`
 - `ALGOBLOOM_STAGING_DB_USER`, `ALGOBLOOM_STAGING_DB_PASSWORD`: credentials for that new database.
 - `COACH_OPENAI_API_KEY`: configure in Render's secret environment-variable UI, never in Git/frontend.
-- `COACH_OPENAI_MODEL`: default `gpt-4.1-mini`.
+- `COACH_OPENAI_MODEL`: default `gpt-6-luna`.
 - `PORT`: Render supplies the listening port. Secure session cookies require the public HTTPS URL.
 
 The explicit staging pool validates Render identity and the pinned Neon endpoint before opening any
@@ -47,13 +47,13 @@ of a live deployment. Do not label the launch complete until the actual public U
 ## Live resources and current verification
 
 - Render workspace: AlgoBloom; service `algobloom-demo` (`srv-db8nhojl550s73ehgvt0`), plan `free`,
-  region Oregon, branch `codex/v2-core-mvp`, automatic deploys disabled.
+  region Oregon, branch `codex/demo-cost-protection`, automatic deploys disabled.
 - Neon project: `algobloom-demo` (`spring-salad-62135871`), verified Free organization, PostgreSQL 17,
   region aws-us-west-2, minimal compute. It contains no copied production records.
 - Public frontend/API origin: https://algobloom-demo.onrender.com
 - Database-backed health: https://algobloom-demo.onrender.com/health — HTTP 200.
 - `/coach`, `/journal`, `/growth` and favicon return HTTP 200; anonymous bootstrap returns 401.
-- Flyway V1–V5 applied successfully to the newly created empty database. TLS uses Java’s default CA
+- Flyway V1–V5 initially applied successfully to the newly created empty database. TLS uses Java’s default CA
   trust store with `verify-full`, retaining certificate and hostname verification.
 - Local regression: 137 backend tests and 12 frontend tests passed; TypeScript/build passed. The
   Linux Docker image built successfully; cloud startup exposed and resolved endpoint-label/TLS
@@ -71,7 +71,12 @@ of a live deployment. Do not label the launch complete until the actual public U
   was loaded. The new demo was reloaded and only genuine provider replies counted as a pass.
 - Deployed application commit: `bfaca3932e6650d64580f520e0dc10ad0b39c202`. Subsequent documentation
   and smoke-script commits do not change the deployed application. Auto-deploy remains disabled.
-- The demo has a 10-message/user/day setting. This is an application quota, not a provider-wide
-  monetary limit. Monitor provider usage; do not enable automatic credit replenishment for a demo.
+- Current cost protection: 10 real-AI messages/visitor session, 100 provider attempts/UTC day across
+  everyone, a $0.50 lifetime conservative reservation budget, 600 output tokens/call and 32,000
+  request bytes. PostgreSQL counters survive restart; exhaustion yields labelled sample replies.
+  Configuration and provider-price limitations: [AI_COST_PROTECTION.md](AI_COST_PROTECTION.md).
+- Existing per-user anti-spam limit is 200 total messages/day, including samples; it is not the paid quota.
+- The original deployment commit above is historical; the cost-protection branch is deployed separately
+  after quota tests and the temporary daily-cap-2 smoke. Automatic deployments remain disabled.
 
 No paid plan, payment method, production database operation or Railway setting change was introduced.

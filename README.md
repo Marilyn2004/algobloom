@@ -106,7 +106,7 @@ Create the dedicated local databases once:
 
 ```bash
 createdb -h 127.0.0.1 -p 5432 leetcode_coach_dev
-createdb -h 127.0.0.1 -p 5432 leetcode_review_test
+createdb -h 127.0.0.1 -p 5432 leetcode_cost_test
 ```
 
 Set `COACH_OPENAI_API_KEY` in your backend terminal without saving it in source or shell history.
@@ -143,7 +143,7 @@ commands are in [the local development guide](docs/CORE_MVP.md).
 ### Environment variables
 
 - `COACH_OPENAI_API_KEY`: server-only development API key; required for real AI responses.
-- `COACH_OPENAI_MODEL`: model available to your provider account; default `gpt-4.1-mini`.
+- `COACH_OPENAI_MODEL`: model available to your provider account; default `gpt-6-luna` (cost-reviewed allowlist).
 - `PORT`: backend port, default `8080`; the local Vite proxy assumes 8080.
 - `SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME`, `SPRING_DATASOURCE_PASSWORD`: retained
   default-profile connection settings. They intentionally cannot redirect the explicit local/test pools.
@@ -161,14 +161,24 @@ pnpm test
 pnpm build
 ```
 
-`pnpm build` runs TypeScript checks before bundling. The verified deployment branch has **137 backend
-tests** and **12 frontend tests**. Coverage includes ownership, planning/confirmation races,
+`pnpm build` runs TypeScript checks before bundling. The verified deployment branch has **153 backend
+tests** and **14 frontend tests**. Coverage includes ownership, planning/confirmation races,
 transaction rollback, shared feedback, migration compatibility, hint policy, provider contracts,
 stream recovery and existing V1 regressions. Full Spring contexts use the dedicated local test pool.
 
 Real-provider synthetic runs and sampled desktop/mobile browser checks are recorded in
 [AC01–AC27 acceptance evidence](docs/ACCEPTANCE_1_1.md). They are not an independent security,
 accessibility or teaching-quality certification. No fabricated screenshots or metrics are included.
+
+## Public demo AI limits
+
+Each visitor session can start up to **10 real-AI messages**. Across all visitors, at most
+**100 OpenAI requests per UTC day** are reserved in PostgreSQL; tools and safety-review calls count
+too. Counters survive restarts. A separate **$0.50 lifetime reservation budget** never resets daily.
+When a limit is reached, the Coach shows labelled canned replies and a visible quota banner.
+Every request has a 600-token output limit and a bounded input. Limits are configured on the backend
+only; the API key is never shipped to React. These protect this application, not other uses of the key
+or changes to provider pricing. See [configuration, counting and cost boundaries](docs/AI_COST_PROTECTION.md).
 
 ## Deployment status
 
@@ -177,13 +187,13 @@ The React interface and Spring Boot API share one HTTPS origin. Free instances c
 portfolio demo rather than an always-on production service. OpenAI usage consumes provider credit.
 See [deployment setup and verification](docs/FREE_DEPLOYMENT.md).
 
-The existing legacy V1 backend remains at [its Railway URL](https://leetcode-review-system-production.up.railway.app),
-using Railway-hosted PostgreSQL. That endpoint does not represent a hosted AlgoBloom frontend or AI Coach.
+The old Railway V1 URL returned HTTP 404 when checked and is no longer advertised as a working demo.
+Use the Render link above for AlgoBloom; the legacy Railway service/database have not been modified.
 
 The old Railway backend’s GitHub auto-deployment trigger has been removed, so pushes to
 `main` do not deploy it. Its service and PostgreSQL database are retained; PR deployments
 remain disabled. The backend and PostgreSQL deployment IDs remained unchanged. Render uses the
-`codex/v2-core-mvp` branch with automatic deployments disabled. Do not point the local profile
+`codex/demo-cost-protection` branch with automatic deployments disabled. Do not point the local profile
 at Railway. [Rebranding notes](docs/REBRANDING.md) record compatibility identifiers and verification.
 
 ## Project evolution and compatibility
