@@ -82,3 +82,18 @@ Deployment verification temporarily sets the daily cap to 2, uses only synthetic
 checks real replies and the visible fallback banner, then restores 100 without deleting counters.
 `GET /api/v2/ai/quota` returns authenticated non-secret usage/availability for that session and UTC day.
 No Railway service, trigger or database is changed. `main` must not be merged automatically.
+
+## Public rollout evidence
+
+- App commit: `8d4c11aaf4ad144f11575208d99dd6c0348b951d`.
+- Temporary cap-2 deployment: `dep-dcrglhss728c73cirdg0`; Flyway V6 added quota tables successfully.
+- The page and authenticated chat loaded. After two reserved attempts, REST and browser chat returned
+  explicitly labelled sample replies; the exact quota banner was visible on the public page.
+- A fresh synthetic visitor was also denied real calls; the shared counter remained exactly 2.
+- **Real AI under the cap is not yet verified:** OpenAI returned HTTP 401 to the backend. The public
+  API hides that detail behind a generic failed-provider response. A present secret is not proof of
+  a usable credential. Update `COACH_OPENAI_API_KEY` securely in Render and redeploy before retesting.
+- Normal daily cap restoration to 100 is deployed separately; no counter is deleted or reset.
+- Reproduction: `python3 scripts/coach_quota_public_smoke.py cap-two` or `restored`, using only the
+  fixed demo URL. The script never reads the API key; synthetic reports are under ignored `target/`.
+  It exits unsuccessfully if no genuine provider reply is observed, even when fallback checks pass.

@@ -80,3 +80,11 @@ of a live deployment. Do not label the launch complete until the actual public U
   after quota tests and the temporary daily-cap-2 smoke. Automatic deployments remain disabled.
 
 No paid plan, payment method, production database operation or Railway setting change was introduced.
+
+## Cost-protection rollout
+
+The cost-protection app is `8d4c11a` on `codex/demo-cost-protection`. V6 adds persistent counters
+without modifying learning data. The temporary cap-2 live check verified the visible banner and
+canned fallback across visitors; two failed provider attempts remained counted. Real AI validation
+is blocked by OpenAI HTTP 401 until the backend secret is updated securely. This is not a passing
+real-AI smoke. See [current evidence and replay commands](AI_COST_PROTECTION.md#public-rollout-evidence).
