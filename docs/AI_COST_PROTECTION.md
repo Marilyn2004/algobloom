@@ -73,7 +73,7 @@ account branch's test database. Create it with `createdb -h 127.0.0.1 -p 5432 le
 run `./mvnw test`. No tests can redirect the pinned pool to Render, Neon or Railway through env values.
 Frontend: `cd frontend && pnpm test && pnpm build` (includes TypeScript).
 
-Regression verification: 153 backend tests and 14 frontend tests, zero failures, plus TypeScript/build.
+Regression verification: 153 backend tests and 15 frontend tests, zero failures, plus TypeScript/build.
 Tests cover visitor/global limits, same-message internal calls, UTC rollover, lifetime exhaustion,
 restart persistence, both concurrent caps, denied calls never reaching HTTP, failure reservations,
 review fallback labels, server-issued session identity, authenticated quota status and cached retries.

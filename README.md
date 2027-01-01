@@ -162,7 +162,7 @@ pnpm build
 ```
 
 `pnpm build` runs TypeScript checks before bundling. The verified deployment branch has **153 backend
-tests** and **14 frontend tests**. Coverage includes ownership, planning/confirmation races,
+tests** and **15 frontend tests**. Coverage includes ownership, planning/confirmation races,
 transaction rollback, shared feedback, migration compatibility, hint policy, provider contracts,
 stream recovery and existing V1 regressions. Full Spring contexts use the dedicated local test pool.
 
