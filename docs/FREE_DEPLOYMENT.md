@@ -83,8 +83,11 @@ No paid plan, payment method, production database operation or Railway setting c
 
 ## Cost-protection rollout
 
-The cost-protection app is `8d4c11a` on `codex/demo-cost-protection`. V6 adds persistent counters
-without modifying learning data. The temporary cap-2 live check verified the visible banner and
-canned fallback across visitors; two failed provider attempts remained counted. Real AI validation
-is blocked by OpenAI HTTP 401 until the backend secret is updated securely. This is not a passing
-real-AI smoke. See [current evidence and replay commands](AI_COST_PROTECTION.md#public-rollout-evidence).
+The final cost-protection app is `6fda4e8` on `codex/demo-cost-protection`, deployment
+`dep-dcrgqih42hec73abo9lg`. V6 adds persistent counters without modifying learning data.
+The temporary cap-2 live check verified the visible banner and canned fallback across visitors;
+two initially failed provider attempts remained counted. After the backend key was updated securely,
+the normal cap of 100 was restored. Genuine REST and browser SSE replies passed; the counter survived
+restart at 2 and advanced to 3 for the next real REST reply. Browser verification then made one more
+real request. Regression: 153 backend tests, 15 frontend tests, TypeScript and production build passed.
+See [current evidence and replay commands](AI_COST_PROTECTION.md#public-rollout-evidence).

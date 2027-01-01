@@ -85,15 +85,21 @@ No Railway service, trigger or database is changed. `main` must not be merged au
 
 ## Public rollout evidence
 
-- App commit: `8d4c11aaf4ad144f11575208d99dd6c0348b951d`.
+- Final app commit: `6fda4e88c186fe22e387b19d691fde15967d420f`; live deployment
+  `dep-dcrgqih42hec73abo9lg` on `codex/demo-cost-protection`.
 - Temporary cap-2 deployment: `dep-dcrglhss728c73cirdg0`; Flyway V6 added quota tables successfully.
 - The page and authenticated chat loaded. After two reserved attempts, REST and browser chat returned
   explicitly labelled sample replies; the exact quota banner was visible on the public page.
 - A fresh synthetic visitor was also denied real calls; the shared counter remained exactly 2.
-- **Real AI under the cap is not yet verified:** OpenAI returned HTTP 401 to the backend. The public
-  API hides that detail behind a generic failed-provider response. A present secret is not proof of
-  a usable credential. Update `COACH_OPENAI_API_KEY` securely in Render and redeploy before retesting.
-- Normal daily cap restoration to 100 is deployed separately; no counter is deleted or reset.
+- Initial real-AI smoke correctly failed on OpenAI HTTP 401. The user updated the backend secret
+  securely; it was not printed or committed. No fallback was falsely reported as a real AI pass.
+- Final real-AI smoke passed with the normal cap of 100. The same-day request count was 2 after
+  restart, then increased to 3 after a genuine provider reply, proving counter persistence.
+- Browser SSE chat also returned a genuine one-sentence FIFO explanation. The stale quota banner
+  cleared after restoration; the sample message remained explicitly labelled in saved history.
+- Normal live settings are 10 visitor messages, 100 daily requests, $0.50 lifetime reservation budget,
+  600 output tokens, and 32,000 request bytes. Automatic deploys remain disabled. The synthetic
+  browser account was logged out after verification; the public page is ready for user login.
 - Reproduction: `python3 scripts/coach_quota_public_smoke.py cap-two` or `restored`, using only the
   fixed demo URL. The script never reads the API key; synthetic reports are under ignored `target/`.
   It exits unsuccessfully if no genuine provider reply is observed, even when fallback checks pass.
